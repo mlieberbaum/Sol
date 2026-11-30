@@ -71,6 +71,10 @@ scn1 = load('.\Regression\Scn1B-ECI-FullSol.mat');
 scn2 = load('.\Regression\Scn1C-SSB-FullSol.mat');
 comparisonPlotSpacecraft(scn2.simOut, scn1.simOut, 'ECI');
 
+scn1 = load('.\Regression\Scn1B-ECI-FullSol.mat');
+scn2 = load('.\Regression\Scn1C-ECI-FullSol.mat');
+comparisonPlotSpacecraft(scn2.simOut, scn1.simOut, 'ECI');
+
 
 
 %% MODE A REFERENCE FRAME COMPARISONS
