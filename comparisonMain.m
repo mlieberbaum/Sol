@@ -30,6 +30,12 @@ set(sl, 'String', ['Full Solar System (8 Planets) Simulation, Using SSB ', ...
 
 % Compare the ECI-centric full solar system simulation for mode A and mode
 % C, using the ECI reference frame.
+% Note: mode C ECI subtracts Earth's Newtonian acceleration from the same
+% bodies the spacecraft feels (not the DE440 analytical Earth acceleration).
+% The DE440 value includes relativity/asteroids that the spacecraft model
+% lacks, which previously produced ~4 m of spacecraft delta here over 48 h.
+% With the Newtonian formulation, the spacecraft ECI delta is ~1 mm. Planet
+% deltas are unaffected (mode A integrated planets vs. DE440).
 scn1 = load('.\Regression\Scn1A-ECI-FullSol.mat');
 scn2 = load('.\Regression\Scn1C-ECI-FullSol.mat');
 [~, ~, sl] = comparisonPlotNbdyEph(scn1.simOut, scn2.simOut, 'ECI');
@@ -115,6 +121,11 @@ subtitle(tl, ['Spacecraft + All 8 Planets + Moon', 10, ...
     '~4 m difference is physical: the spacecraft is Newtonian, but Earth follows DE440, which includes', 10, ...
     'relativity and asteroids (~1.8e-10 m/s^2) the spacecraft does not feel']);
 
+% Note: with mode C ECI using Earth's Newtonian acceleration from the same
+% bodies as the spacecraft, modes B and C ECI solve identical equations of
+% motion; the ~0.1 mm residual is floating-point round-off. Previously, mode
+% C ECI used DE440's analytical Earth acceleration (which includes
+% relativity/asteroids the spacecraft does not feel), giving a ~4 m delta.
 scn1 = load('.\Regression\Scn1B-ECI-FullSol.mat');
 scn2 = load('.\Regression\Scn1C-ECI-FullSol.mat');
 [~, tl] = comparisonPlotSpacecraft(scn2.simOut, scn1.simOut, 'ECI');
