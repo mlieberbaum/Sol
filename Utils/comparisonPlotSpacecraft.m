@@ -1,4 +1,4 @@
-function comparisonPlotSpacecraft(scnA, scnB, frame)
+function [fh, tl] = comparisonPlotSpacecraft(scnA, scnB, frame)
 
     % Compares simulation results of spacecraft position and velocity
     % between modes A (pure N-body propagation) and mode B (central body
@@ -9,7 +9,7 @@ function comparisonPlotSpacecraft(scnA, scnB, frame)
     
 
     % Initialize the figure and tiled layout
-    figure
+    fh = figure;
     set(gcf, 'Color', 'w')
     set(gcf, 'Position', [580 770 1250 490]);
     tl = tiledlayout(1, 2);

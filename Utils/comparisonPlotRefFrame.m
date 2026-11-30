@@ -1,4 +1,4 @@
-function comparisonPlotRefFrame(scn1, scn2, frame1, frame2, frameComp, mode)
+function [fh, tl, sl] = comparisonPlotRefFrame(scn1, scn2, frame1, frame2, frameComp, mode)
 
     % Compares simulation results using any of the physics models (pure
     % N-Body, central body w/ perturbing elements, and full solar system),
@@ -23,7 +23,7 @@ function comparisonPlotRefFrame(scn1, scn2, frame1, frame2, frameComp, mode)
     
 
     % Initialize the figure and tiled layout
-    figure
+    fh = figure;
     set(gcf, 'Color', 'w')
     set(gcf, 'Position', [580 280 1250 980]);
     tl = tiledlayout(2, 2);
@@ -40,9 +40,9 @@ function comparisonPlotRefFrame(scn1, scn2, frame1, frame2, frameComp, mode)
 
     title(tl, [physMdl, ', ', frame1, ' vs. ', frame2, ' Frames'], ...
         'FontWeight', 'Bold', 'FontSize', 16);
-    subtitle(tl, ['Plots show deltas expressed in the ', frameComp, ' Frame', 10, ...
+    sl = subtitle(tl, ['Plots show deltas expressed in the ', frameComp, ' Frame', 10, ...
         'Due to large numeric values of the SSB frame, slight ', ...
-        'differences might exist'])
+        'differences might exist']);
 
 
     % Planet position delta plot: plotted variables depend on the input

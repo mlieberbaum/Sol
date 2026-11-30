@@ -1,4 +1,4 @@
-function comparisonPlotNbdyEph(scnA, scnC, frame)
+function [fh, tl, sl] = comparisonPlotNbdyEph(scnA, scnC, frame)
 
     % Compares simulation results using the N-body formulation (scnA) and
     % DE 440 ephemeris (scnC) sharing a common propagation frame.  Input
@@ -14,14 +14,14 @@ function comparisonPlotNbdyEph(scnA, scnC, frame)
     
 
     % Initialize the figure and tiled layout
-    figure
+    fh = figure;
     set(gcf, 'Color', 'w')
     set(gcf, 'Position', [580 280 1250 980]);
     tl = tiledlayout(2, 2);
     title(tl, ['N-Body vs. DE440 Simulation Comparison: ', frame, ' Frame'], ...
         'FontWeight', 'Bold', 'FontSize', 16);
-    subtitle(tl, ['Newtonian point-mass propagation versus DE440-driven propagation;', ...
-        'force-model and numerical differences are expected.'])
+    sl = subtitle(tl, ['Newtonian point-mass propagation versus DE440-driven propagation; ', ...
+        'force-model and numerical differences are expected.']);
 
 
     % Planet position delta plot: plotted variables depend on the input

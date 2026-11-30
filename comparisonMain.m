@@ -22,13 +22,19 @@ addpath(genpath(pwd));
 % C, using the SSB reference frame.
 scn1 = load('.\Regression\Scn1A-SSB-FullSol.mat');
 scn2 = load('.\Regression\Scn1C-SSB-FullSol.mat');
-comparisonPlotNbdyEph(scn1.simOut, scn2.simOut, 'SSB');
+[~, ~, sl] = comparisonPlotNbdyEph(scn1.simOut, scn2.simOut, 'SSB');
+set(sl, 'String', ['Full Solar System (8 Planets) Simulation, Using SSB ', ...
+    'as the Reference Frame for Both Simulations', 10, sl.String]);
 
 % Compare the SSB-centric full solar system simulation for mode A and mode
 % C, using the ECI reference frame.
 scn1 = load('.\Regression\Scn1A-ECI-FullSol.mat');
 scn2 = load('.\Regression\Scn1C-ECI-FullSol.mat');
-comparisonPlotNbdyEph(scn1.simOut, scn2.simOut, 'ECI');
+[~, ~, sl] = comparisonPlotNbdyEph(scn1.simOut, scn2.simOut, 'ECI');
+set(sl, 'String', ['Full Solar System (8 Planets) Simulation, ', ...
+    'Using ECI as the Reference Frame', 10, sl.String, 10, ...
+    'Deltas are smaller than SSB due to better numerical precision with ', ...
+    'smaller ECI frame position values']);
 
 
 %% MODE A TO MODE B COMPARISONS
@@ -38,27 +44,57 @@ comparisonPlotNbdyEph(scn1.simOut, scn2.simOut, 'ECI');
 % perturbing bodies).
 scn1 = load('.\Regression\Scn1A-SSB.mat');
 scn2 = load('.\Regression\Scn1B-ECI.mat');
-comparisonPlotSpacecraft(scn1.simOut, scn2.simOut, 'ECI');
+[~, tl] = comparisonPlotSpacecraft(scn1.simOut, scn2.simOut, 'ECI');
+subtitle(tl, ['Spacecraft + Sun, Earth, Moon', 10, ...
+    'N-Body Propagation (SSB Reference Frame) vs. ', ...
+    'Third Body Gravity Formulation (ECI Reference Frame): ', 10, ...
+    'Differences are due to floating point error due to large position values ', ...
+    'in SSB frame compared to ECI frame']);
 
 scn1 = load('.\Regression\Scn1A-SSB-VenJup.mat');
 scn2 = load('.\Regression\Scn1B-ECI-VenJup.mat');
-comparisonPlotSpacecraft(scn1.simOut, scn2.simOut, 'ECI');
+[~, tl] = comparisonPlotSpacecraft(scn1.simOut, scn2.simOut, 'ECI');
+subtitle(tl, ['Spacecraft + Sun, Venus, Earth, Moon, Jupiter', 10, ...
+    'N-Body Propagation (SSB Reference Frame) vs. ', ...
+    'Third Body Gravity Formulation (ECI Reference Frame): ', 10, ...
+    'Differences are due to floating point error due to large position values ', ...
+    'in SSB frame compared to ECI frame']);
 
 scn1 = load('.\Regression\Scn1A-SSB-FullSol.mat');
 scn2 = load('.\Regression\Scn1B-ECI-FullSol.mat');
-comparisonPlotSpacecraft(scn1.simOut, scn2.simOut, 'ECI');
+[~, tl] = comparisonPlotSpacecraft(scn1.simOut, scn2.simOut, 'ECI');
+subtitle(tl, ['Spacecraft + All 8 Planets + Moon', 10, ...
+    'N-Body Propagation (SSB Reference Frame) vs. ', ...
+    'Third Body Gravity Formulation (ECI Reference Frame): ', 10, ...
+    'Differences are due to floating point error due to large position values ', ...
+    'in SSB frame compared to ECI frame']);
 
 scn1 = load('.\Regression\Scn1A-ECI.mat');
 scn2 = load('.\Regression\Scn1B-ECI.mat');
-comparisonPlotSpacecraft(scn1.simOut, scn2.simOut, 'ECI');
+[~, tl] = comparisonPlotSpacecraft(scn1.simOut, scn2.simOut, 'ECI');
+subtitle(tl, ['Spacecraft + Sun, Earth, Moon', 10, ...
+    'N-Body Propagation (ECI Reference Frame) vs. ', ...
+    'Third Body Gravity Formulation (ECI Reference Frame): ', 10, ...
+    'Differences are very minor, as expected (due to large planet position values), ', ...
+    'as these two simulations should in theory be equivalent']);
 
 scn1 = load('.\Regression\Scn1A-ECI-VenJup.mat');
 scn2 = load('.\Regression\Scn1B-ECI-VenJup.mat');
-comparisonPlotSpacecraft(scn1.simOut, scn2.simOut, 'ECI');
+[~, tl] = comparisonPlotSpacecraft(scn1.simOut, scn2.simOut, 'ECI');
+subtitle(tl, ['Spacecraft + Sun, Venus, Earth, Moon, Jupiter', 10, ...
+    'N-Body Propagation (ECI Reference Frame) vs. ', ...
+    'Third Body Gravity Formulation (ECI Reference Frame): ', 10, ...
+    'Differences are very minor, as expected (due to large planet position values), ', ...
+    'as these two simulations should in theory be equivalent']);
 
 scn1 = load('.\Regression\Scn1A-ECI-FullSol.mat');
 scn2 = load('.\Regression\Scn1B-ECI-FullSol.mat');
-comparisonPlotSpacecraft(scn1.simOut, scn2.simOut, 'ECI');
+[~, tl] = comparisonPlotSpacecraft(scn1.simOut, scn2.simOut, 'ECI');
+subtitle(tl, ['Spacecraft + All 8 Planets + Moon', 10, ...
+    'N-Body Propagation (ECI Reference Frame) vs. ', ...
+    'Third Body Gravity Formulation (ECI Reference Frame): ', 10, ...
+    'Differences are very minor, as expected (due to large planet position values), ', ...
+    'as these two simulations should in theory be equivalent']);
 
 
 %% MODE B TO MODE C COMPARISON
@@ -69,11 +105,20 @@ comparisonPlotSpacecraft(scn1.simOut, scn2.simOut, 'ECI');
 
 scn1 = load('.\Regression\Scn1B-ECI-FullSol.mat');
 scn2 = load('.\Regression\Scn1C-SSB-FullSol.mat');
-comparisonPlotSpacecraft(scn2.simOut, scn1.simOut, 'ECI');
+[~, tl] = comparisonPlotSpacecraft(scn2.simOut, scn1.simOut, 'ECI');
+subtitle(tl, ['Spacecraft + All 8 Planets + Moon', 10, ...
+    'Third Body Gravity Formulation (ECI Reference Frame) ', ...
+    'vs. DE440 Ephemeris Propagation (SSB Reference Frame): ', 10, ...
+    'Differences are due to numerical error associated with large ', ...
+    'SSB Position values']);
 
 scn1 = load('.\Regression\Scn1B-ECI-FullSol.mat');
 scn2 = load('.\Regression\Scn1C-ECI-FullSol.mat');
-comparisonPlotSpacecraft(scn2.simOut, scn1.simOut, 'ECI');
+[~, tl] = comparisonPlotSpacecraft(scn2.simOut, scn1.simOut, 'ECI');
+subtitle(tl, ['Spacecraft + All 8 Planets + Moon', 10, ...
+    'Third Body Gravity Formulation (ECI Reference Frame) ', ...
+    'vs. DE440 Ephemeris Propagation (ECI Reference Frame): ', 10, ...
+    'Differences should be very minor, as both simulations are in ECI']);
 
 
 
@@ -83,19 +128,28 @@ comparisonPlotSpacecraft(scn2.simOut, scn1.simOut, 'ECI');
 % using SSB and ECI reference frames
 scn1 = load('.\Regression\Scn1A-SSB.mat');
 scn2 = load('.\Regression\Scn1A-ECI.mat');
-comparisonPlotRefFrame(scn1.simOut, scn2.simOut, 'SSB', 'ECI', 'ECI', 'A')
+[~, tl] = comparisonPlotRefFrame(scn1.simOut, scn2.simOut, 'SSB', 'ECI', 'ECI', 'A');
+subtitle(tl, ['Spacecraft + Sun, Earth, Moon', 10, ...
+    'N-Body Propagation Comparison, SSB vs. ECI Reference Frames. ', 10, ...
+    'Differences are due to numerical error from large SSB position values']);
 
 % Compare pure N-Body simulations using Sun, Earth, Moon, and Spacecraft,
 % using SSB and ECI reference frames
 scn1 = load('.\Regression\Scn1A-SSB-VenJup.mat');
 scn2 = load('.\Regression\Scn1A-ECI-VenJup.mat');
-comparisonPlotRefFrame(scn1.simOut, scn2.simOut, 'SSB', 'ECI', 'ECI', 'A')
+[~, tl] = comparisonPlotRefFrame(scn1.simOut, scn2.simOut, 'SSB', 'ECI', 'ECI', 'A');
+subtitle(tl, ['Spacecraft + Sun, Venus, Earth, Moon, Jupiter', 10, ...
+    'N-Body Propagation Comparison, SSB vs. ECI Reference Frames. ', 10, ...
+    'Differences are due to numerical error from large SSB position values']);
 
 % Compare pure N-Body simulations using Sun, Earth, Moon, and Spacecraft,
 % using SSB and ECI reference frames
 scn1 = load('.\Regression\Scn1A-SSB-FullSol.mat');
 scn2 = load('.\Regression\Scn1A-ECI-FullSol.mat');
-comparisonPlotRefFrame(scn1.simOut, scn2.simOut, 'SSB', 'ECI', 'ECI', 'A')
+[~, tl] = comparisonPlotRefFrame(scn1.simOut, scn2.simOut, 'SSB', 'ECI', 'ECI', 'A');
+subtitle(tl, ['Spacecraft + All 8 Planets + Moon', 10, ...
+    'N-Body Propagation Comparison, SSB vs. ECI Reference Frames. ', 10, ...
+    'Differences are due to numerical error from large SSB position values']);
 
 
 %% MODE C REFERENCE FRAME COMPARISONS
@@ -103,4 +157,7 @@ comparisonPlotRefFrame(scn1.simOut, scn2.simOut, 'SSB', 'ECI', 'ECI', 'A')
 % Compare full solar system simulations using SSB and ECI reference frames
 scn1 = load('.\Regression\Scn1C-SSB-FullSol.mat');
 scn2 = load('.\Regression\Scn1C-ECI-FullSol.mat');
-comparisonPlotRefFrame(scn1.simOut, scn2.simOut, 'SSB', 'ECI', 'ECI', 'C')
+[~, tl] = comparisonPlotRefFrame(scn1.simOut, scn2.simOut, 'SSB', 'ECI', 'ECI', 'C');
+subtitle(tl, ['Spacecraft + All 8 Planets + Moon', 10, ...
+    'DE440 Propagation Comparison, SSB vs. ECI Reference Frames. ', 10, ...
+    'Differences are due to numerical error from large SSB position values']);
