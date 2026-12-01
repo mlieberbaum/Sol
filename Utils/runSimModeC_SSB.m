@@ -28,6 +28,9 @@ function simOut = runSimModeC_SSB(scn, eph, ephNames, downsampleFactor)
         simOut.(ephNames{idx}).posSSB = zeros(3, npts);
         simOut.(ephNames{idx}).velSSB = zeros(3, npts);
     end
+
+    simOut.EarthMoonBarycenter.posSSB = zeros(3, npts);
+    simOut.EarthMoonBarycenter.velSSB = zeros(3, npts);
     
 
 
@@ -42,6 +45,9 @@ function simOut = runSimModeC_SSB(scn, eph, ephNames, downsampleFactor)
         simOut.(ephNames{idx}).velSSB(:,1) = sol.(ephNames{idx}).vel.' * 1e3;
     end
 
+    simOut.EarthMoonBarycenter.posSSB(:,1) = sol.EarthMoonBarycenter.pos.' * 1e3;
+    simOut.EarthMoonBarycenter.velSSB(:,1) = sol.EarthMoonBarycenter.vel.' * 1e3;
+
     % calcEphem returns the moon relative to the Earth
     simOut.Moon.posSSB(:,1) = simOut.Moon.posSSB(:,1) + simOut.Earth.posSSB(:,1);
     simOut.Moon.velSSB(:,1) = simOut.Moon.velSSB(:,1) + simOut.Earth.velSSB(:,1);
@@ -55,10 +61,29 @@ function simOut = runSimModeC_SSB(scn, eph, ephNames, downsampleFactor)
     simOut.spacecraft.posMCI(:,1) = scn.r0ECI - sol.Moon.pos.' * 1e3;
     simOut.spacecraft.velMCI(:,1) = scn.v0ECI - sol.Moon.vel.' * 1e3;
 
+
+
+    %% LUMPED GRAVITY SETUP
+
+    % Lumped and separated eph names
+    idxEphEarthMoon = sort([find(ismember(ephNames, 'Earth')), find(ismember(ephNames, 'Moon'))]);
+
+    if numel(idxEphEarthMoon) ~= 2
+        error('This demonstration requires both Earth and Moon');
+    end
+
+    ephNamesSeparate = ephNames;
+    ephNamesLumped = ephNames;
+    ephNamesLumped(idxEphEarthMoon(2)) = [];
+    ephNamesLumped{idxEphEarthMoon(1)} = 'EarthMoonBarycenter';
+
     
 
 
     %% RUN SIMULATION
+
+    % Flag for lumped gravity hysteresis
+    useLumped = false;
 
     for idx = 1 : npts-1
 
@@ -69,10 +94,53 @@ function simOut = runSimModeC_SSB(scn, eph, ephNames, downsampleFactor)
         xk = [simOut.spacecraft.posSSB(:,idx)
               simOut.spacecraft.velSSB(:,idx)];
 
-        k1 = calcDerivEphSSB(eph, jd0, xk,            ephNames, tk);
-        k2 = calcDerivEphSSB(eph, jd0, xk + (h/2)*k1, ephNames, tk + h/2);
-        k3 = calcDerivEphSSB(eph, jd0, xk + (h/2)*k2, ephNames, tk + h/2);
-        k4 = calcDerivEphSSB(eph, jd0, xk + h*k3,     ephNames, tk + h);
+        % Lumped gravity logic: only runs if the lumped gravity threshold
+        % in the scenario structure is greater than zero.  For the first 
+        % point in the simulation, determine distance to the Earth-Moon
+        % barycenter, which determines if lumped gravity is used.  Then, 
+        % for all subsequent points: if outside the threshold (useLumped = 
+        % true), require distance to the Earth-Moon barycenter to fall 
+        % below the first element of the switching boundary vector to turn 
+        % off useLumped.  If inside the threshold (useLumped = false), 
+        % require distance from the Earth-Moon barycenter to exceed the 
+        % second element of the switching boundary vector to turn 
+        % useLumped on.  This applies a hysteresis band.
+        if any(scn.lumpedGravThresh > 0)
+
+            posRelEarthMoonBarycenter = norm(xk(1:3) - simOut.EarthMoonBarycenter.posSSB(:,idx));
+
+            if idx == 1
+                if posRelEarthMoonBarycenter > scn.lumpedGravThresh(1)
+                    useLumped = true;
+                else
+                    useLumped = false;
+                end
+            else
+                if useLumped == true  % Currently using lumped gravity (far away)
+                    if posRelEarthMoonBarycenter <= scn.lumpedGravThresh(1)
+                        useLumped = false;  % Turn on separate bodies
+                    end
+                elseif useLumped == false  % Currently using separate body gravity (close)
+                    if posRelEarthMoonBarycenter > scn.lumpedGravThresh(2)
+                        useLumped = true;   % Turn off separate bodies
+                    end
+                end
+            end
+
+        end
+
+        if useLumped == false
+            curEphNames = ephNamesSeparate;
+        else
+            curEphNames = ephNamesLumped;
+        end
+
+
+        % Propagation
+        k1 = calcDerivEphSSB(eph, jd0, xk,            curEphNames, tk);
+        k2 = calcDerivEphSSB(eph, jd0, xk + (h/2)*k1, curEphNames, tk + h/2);
+        k3 = calcDerivEphSSB(eph, jd0, xk + (h/2)*k2, curEphNames, tk + h/2);
+        k4 = calcDerivEphSSB(eph, jd0, xk + h*k3,     curEphNames, tk + h);
 
         xkp1 = xk + (h/6)*(k1 + 2*k2 + 2*k3 + k4);
 
@@ -90,6 +158,9 @@ function simOut = runSimModeC_SSB(scn, eph, ephNames, downsampleFactor)
             simOut.(ephNames{idxEph}).posSSB(:,idx+1) = 1e3 * solkp1.(ephNames{idxEph}).pos.';
             simOut.(ephNames{idxEph}).velSSB(:,idx+1) = 1e3 * solkp1.(ephNames{idxEph}).vel.';
         end
+
+        simOut.EarthMoonBarycenter.posSSB(:,idx+1) = 1e3 * solkp1.EarthMoonBarycenter.pos.';
+        simOut.EarthMoonBarycenter.velSSB(:,idx+1) = 1e3 * solkp1.EarthMoonBarycenter.vel.';
 
         % Moon's position is returned relative to Earth, so must add
         % Earth's position to get moon in SSB.
@@ -119,6 +190,11 @@ function simOut = runSimModeC_SSB(scn, eph, ephNames, downsampleFactor)
     %% DOWNSAMPLE OUTPUT
 
     simOut = downsampleData(simOut, downsampleFactor);
+
+    % If lumped is turned off, do not report earth moon barycenter position
+    if all(scn.lumpedGravThresh == 0)
+        simOut = rmfield(simOut, 'EarthMoonBarycenter');
+    end
 
 
 end

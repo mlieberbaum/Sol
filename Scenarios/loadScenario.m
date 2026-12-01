@@ -1,4 +1,10 @@
-function scn = loadScenario(scnId)
+function scn = loadScenario(scnId, lumpedGravThresh)
+
+    if nargin == 1
+        scn.lumpedGravThresh = [0 0];
+    else
+        scn.lumpedGravThresh = lumpedGravThresh;
+    end
 
     % Spacecraft initial state (ECI frame)
     if scnId == 1
