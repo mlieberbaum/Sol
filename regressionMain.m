@@ -18,12 +18,12 @@ addpath('Utils');
 % Scenario to use, 1 or 2.  1 is a closed Earth orbit, and 2 is a
 % hyperbolic Earth flyby.
 scn = [repmat(loadScenario(1), 11, 1) ; repmat(loadScenario(2), 3, 1) ; 
-    loadScenario(2, [40e9 45e9])];
+    loadScenario(2, [40e9 45e9]) ; loadScenario(2) ; loadScenario(2, [40e9 45e9])];
 
 % Central body: 'SSB' = Solar System Barycenter, 'Sun', 'Moon', 'Earth', or
 % 'Auto'
 centralBody = {'SSB', 'SSB', 'SSB', 'ECI', 'ECI', 'ECI', 'ECI', 'ECI', 'ECI', 'SSB', 'ECI', ...
-    'ECI', 'ECI', 'SSB', 'SSB'};
+    'ECI', 'ECI', 'SSB', 'SSB', 'AUTO', 'AUTO'};
 
 % Bodies for the simulation
 ephNames = ...
@@ -43,14 +43,16 @@ ephNames = ...
         {'Sun', 'Mercury', 'Venus', 'Earth', 'Moon', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'}
         {'Sun', 'Mercury', 'Venus', 'Earth', 'Moon', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'}
         {'Sun', 'Mercury', 'Venus', 'Earth', 'Moon', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'}
+        {'Sun', 'Mercury', 'Venus', 'Earth', 'Moon', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'}
+        {'Sun', 'Mercury', 'Venus', 'Earth', 'Moon', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'}
     };
 
 % Mode ('A' = Pure N-Body, 'B' = DE440 Ephemeris, Select 3rd Bodies, 
 % 'C' = DE440 Ephemeris Full Solar System Simulation)
-modes = {'A', 'A', 'A', 'A', 'A', 'A', 'B', 'B', 'B', 'C', 'C', 'B', 'C', 'C', 'C'};
+modes = {'A', 'A', 'A', 'A', 'A', 'A', 'B', 'B', 'B', 'C', 'C', 'B', 'C', 'C', 'C', 'C', 'C'};
 
 % Downsample factors (to match to regression)
-downsampleFactors = [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 50, 50, 50, 50];
+downsampleFactors = [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 50, 50, 50, 50, 50, 50];
 
 % Regression files
 regressionFiles = ...
@@ -60,7 +62,7 @@ regressionFiles = ...
         'Scn1B-ECI.mat', 'Scn1B-ECI-VenJup.mat', 'Scn1B-ECI-FullSol.mat', ...
         'Scn1C-SSB-FullSol.mat', 'Scn1C-ECI-FullSol.mat', ...
         'Scn2B-ECI-FullSol.mat', 'Scn2C-ECI-FullSol.mat', 'Scn2C-SSB-FullSol.mat', ...
-        'Scn2C-SSB-FullSol-Lumped.mat'
+        'Scn2C-SSB-FullSol-Lumped.mat', 'Scn2C-AUTO-FullSol.mat', 'Scn2C-AUTO-FullSol-Lumped.mat'
     };
 
 
@@ -101,6 +103,8 @@ parfor i = 1 : numel(scn)
             simOut{i} = runSimModeC_SSB(scn(i), eph, ephNames{i}, downsampleFactors(i));
         elseif strcmp(centralBody{i}, 'ECI')
             simOut{i} = runSimModeC_ECI(scn(i), eph, ephNames{i}, downsampleFactors(i));
+        elseif strcmp(centralBody{i}, 'AUTO')
+            simOut{i} = runSimModeC_AUTO(scn(i), eph, ephNames{i}, downsampleFactors(i));
         end
 
     end
