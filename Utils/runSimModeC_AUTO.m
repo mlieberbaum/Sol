@@ -52,6 +52,9 @@ function simOut = runSimModeC_AUTO(scn, eph, ephNames, downsampleFactor)
     simOut.EarthMoonBarycenter.posSSB = zeros(3, npts);
     simOut.EarthMoonBarycenter.velSSB = zeros(3, npts);
 
+    % Logging of raw state vector used for propagation
+    simOut.xk = zeros(6, npts);
+
 
 
     %% INITIAL CONDITIONS
@@ -111,6 +114,7 @@ function simOut = runSimModeC_AUTO(scn, eph, ephNames, downsampleFactor)
     end
 
     simOut.frame(1) = find(strcmp(frame, frameNames));
+    simOut.xk(:,1) = xk;
 
 
 
@@ -316,6 +320,7 @@ function simOut = runSimModeC_AUTO(scn, eph, ephNames, downsampleFactor)
 
         simOut.frame(idx+1) = find(strcmp(frame, frameNames));
         simOut.lumped(idx+1) = useLumped;
+        simOut.xk(:,idx+1) = xkp1;
 
 
         % Carry the state forward in the current frame
