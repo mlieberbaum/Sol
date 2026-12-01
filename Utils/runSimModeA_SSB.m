@@ -1,4 +1,4 @@
-function simOut = runSimModeA_SSB(scn, eph, ephNames)
+function simOut = runSimModeA_SSB(scn, eph, ephNames, downsampleFactor)
 
     % Runs the n-body problem in the SSB frame.  First, ensure Earth and
     % moon are included.
@@ -121,7 +121,7 @@ function simOut = runSimModeA_SSB(scn, eph, ephNames)
 
     %% DOWNSAMPLE OUTPUT
 
-    simOut = downsampleData(simOut, 10);
+    simOut = downsampleData(simOut, downsampleFactor);
 
 
 end

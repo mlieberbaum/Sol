@@ -1,4 +1,4 @@
-function simOut = runSimModeC_ECI(scn, eph, ephNames)
+function simOut = runSimModeC_ECI(scn, eph, ephNames, downsampleFactor)
 
     
     %% SIM TIME PARAMETERS
@@ -110,7 +110,7 @@ function simOut = runSimModeC_ECI(scn, eph, ephNames)
 
     %% DOWNSAMPLE OUTPUT
 
-    simOut = downsampleData(simOut, 10);
+    simOut = downsampleData(simOut, downsampleFactor);
 
 
 end

@@ -1,4 +1,4 @@
-function simOut = runSimModeC_SSB(scn, eph, ephNames)
+function simOut = runSimModeC_SSB(scn, eph, ephNames, downsampleFactor)
 
     
     %% SIM TIME PARAMETERS
@@ -118,7 +118,7 @@ function simOut = runSimModeC_SSB(scn, eph, ephNames)
 
     %% DOWNSAMPLE OUTPUT
 
-    simOut = downsampleData(simOut, 10);
+    simOut = downsampleData(simOut, downsampleFactor);
 
 
 end
