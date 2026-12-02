@@ -1,4 +1,4 @@
-function simOut = runSimModeB(scn, eph, ephNames, centralBody)
+function simOut = runSimModeB(scn, eph, ephNames, centralBody, downsampleFactor)
 
     % Runs the n-body problem in the ECI frame.  First, ensure Earth is
     % included.
@@ -69,7 +69,7 @@ function simOut = runSimModeB(scn, eph, ephNames, centralBody)
 
     %% DOWNSAMPLE OUTPUT
 
-    simOut = downsampleData(simOut, 10);
+    simOut = downsampleData(simOut, downsampleFactor);
 
     
 end

@@ -12,7 +12,7 @@ function data = calcEphem(eph, jdTDB, tSec)
 
 
     % Data structure strings
-    fields = {'Mercury', 'Venus', 'EarthMoonBary', 'Mars', 'Jupiter', ...
+    fields = {'Mercury', 'Venus', 'EarthMoonBarycenter', 'Mars', 'Jupiter', ...
         'Saturn', 'Uranus', 'Neptune', 'Pluto', 'Moon', 'Sun', 'Earth'};
 
     data = struct();
@@ -82,9 +82,9 @@ function data = calcEphem(eph, jdTDB, tSec)
     %% EARTH & MOON CALCULATIONS
 
     % Earth state relative to SSB; Moon remains relative to Earth
-    data.Earth.pos = data.EarthMoonBary.pos - data.Moon.pos / (1 + ephHdr.EMRAT);
-    data.Earth.vel = data.EarthMoonBary.vel - data.Moon.vel / (1 + ephHdr.EMRAT);
-    data.Earth.acc = data.EarthMoonBary.acc - data.Moon.acc / (1 + ephHdr.EMRAT);
+    data.Earth.pos = data.EarthMoonBarycenter.pos - data.Moon.pos / (1 + ephHdr.EMRAT);
+    data.Earth.vel = data.EarthMoonBarycenter.vel - data.Moon.vel / (1 + ephHdr.EMRAT);
+    data.Earth.acc = data.EarthMoonBarycenter.acc - data.Moon.acc / (1 + ephHdr.EMRAT);
 
 
 end

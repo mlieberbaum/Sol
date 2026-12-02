@@ -23,14 +23,23 @@ function xdot = calcDerivEphECI(eph, jdTT, x, ephNames, tSec)
         end
     end
 
-    % Accumulate spacecraft acceleration
+    % Accumulate spacecraft and Earth accelerations
+    accEarth = zeros(3,1);
+
     for idx = 1 : numel(ephNames)
         r = x(1:3) - solEci.(ephNames{idx}).pos.' * 1e3;
         mu = 1e9 * eph.mu.(ephNames{idx});
         xdot(4:6) = xdot(4:6) - mu .* r / (norm(r)^3);
+        
+        if ~strcmp(ephNames{idx}, 'Earth')
+            rBdy = -1e3 * solEci.(ephNames{idx}).pos.';
+            accEarth = accEarth - mu .* rBdy / (norm(rBdy)^3);
+        end
     end
     
-    % Subtract Earth acceleration
-    xdot(4:6) = xdot(4:6) - sol.Earth.acc' * 1e3;
+    % Subtract Earth's Newtonian acceleration from the same bodies.  DE440's
+    % analytical Earth acceleration (sol.Earth.acc) is deliberately not used:
+    % it includes relativity/asteroids that the spacecraft model lacks.
+    xdot(4:6) = xdot(4:6) - accEarth;
 
 end
