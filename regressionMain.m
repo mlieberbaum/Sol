@@ -70,7 +70,7 @@ regressionFiles = ...
 %% LOAD SOLAR SYSTEM
 
 % Load DE440 solution
-load("Ephemeris\DE440.mat", "eph");
+load("Ephemeris\DE440t.mat", "eph");
 
 % Update Earth and Moon mu parameters using EGM-2008 and GGGRX-1200 gravity
 % model values
