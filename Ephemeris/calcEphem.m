@@ -59,7 +59,11 @@ function data = calcEphem(eph, jdTT, tSec, doLibration)
     subIntTime = daysIntoBlock - subInt * subIntLen;
     tdbNorm = subIntTime / subIntLen * 2.0 - 1.0;
 
-    [data.TTminusTDB, ttMinusTdbRate] = chebyPoly(tdbNorm, coeff, nSubInt, ephHdr.daysPerBlock);
+    [data.TTminusTDB, ttMinusTdbRate, ttMinusTdbCurvature] = ...
+        chebyPoly(tdbNorm, coeff, nSubInt, ephHdr.daysPerBlock);
+    
+    dTDBdTT = 1 - ttMinusTdbRate;
+    d2TDBdTT2 = -ttMinusTdbCurvature;
 
     % Elapsed time in TDB.  The offset is applied to the seconds, not to the
     % Julian date, which could not hold a 1.7 ms change at full precision.
@@ -119,13 +123,15 @@ function data = calcEphem(eph, jdTT, tSec, doLibration)
     %% TIME-RATE CONVERSION
 
     % The ephemeris gives rates per TDB second; the propagators step in TT
-    % seconds.  Convert so that ephemeris and spacecraft velocities can be
-    % combined directly (dTDB/dTT - 1 is ~1e-10, ~5e-6 m/s at Earth's 
-    % speed).
-    dTDBdTT = 1 / (1 + ttMinusTdbRate);
+    % seconds.  With TDB = TT - f(TT):
+    %   v_TT = v_TDB * dTDB/dTT                              (~1e-10 relative, ~5e-6 m/s at Earth)
+    %   a_TT = a_TDB * (dTDB/dTT)^2 + v_TDB * d2TDB/dTT2     (second term ~2e-12 m/s^2)
+    % The acceleration uses the unscaled velocity, so it is converted first.
     for idx = 1:numel(fields)
-        data.(fields{idx}).vel = data.(fields{idx}).vel * dTDBdTT;
-        data.(fields{idx}).acc = data.(fields{idx}).acc * dTDBdTT^2;
+        body = fields{idx};
+        data.(body).acc = data.(body).acc * dTDBdTT^2 + ...
+                         data.(body).vel * d2TDBdTT2;
+        data.(body).vel = data.(body).vel * dTDBdTT;
     end
 
 
@@ -185,8 +191,9 @@ function data = calcEphem(eph, jdTT, tSec, doLibration)
         data.MoonLibration.R_ICRF2PA = Rz(psi) * Rx(theta) * Rz(phi);
 
         % Time conversion for libration rates and accelerations
+        data.MoonLibration.accel = data.MoonLibration.accel * dTDBdTT^2 + ...
+                                   data.MoonLibration.rates * d2TDBdTT2;
         data.MoonLibration.rates = data.MoonLibration.rates * dTDBdTT;
-        data.MoonLibration.accel = data.MoonLibration.accel * dTDBdTT^2;
 
     end
 
