@@ -51,7 +51,7 @@ function data = calcEphem(eph, jdTT, tSec, doLibration)
     subIntTime = daysIntoBlock - subInt * subIntLen;
     tdbNorm = subIntTime / subIntLen * 2.0 - 1.0;
 
-    data.TTminusTDB = chebyPoly(tdbNorm, coeff, nSubInt, ephHdr.daysPerBlock);
+    [data.TTminusTDB, ttMinusTdbRate] = chebyPoly(tdbNorm, coeff, nSubInt, ephHdr.daysPerBlock);
 
     % Elapsed time in TDB.  The offset is applied to the seconds, not to the
     % Julian date, which could not hold a 1.7 ms change at full precision.
@@ -106,6 +106,19 @@ function data = calcEphem(eph, jdTT, tSec, doLibration)
     data.Earth.pos = data.EarthMoonBarycenter.pos - data.Moon.pos / (1 + ephHdr.EMRAT);
     data.Earth.vel = data.EarthMoonBarycenter.vel - data.Moon.vel / (1 + ephHdr.EMRAT);
     data.Earth.acc = data.EarthMoonBarycenter.acc - data.Moon.acc / (1 + ephHdr.EMRAT);
+
+
+    %% TIME-RATE CONVERSION
+
+    % The ephemeris gives rates per TDB second; the propagators step in TT
+    % seconds.  Convert so that ephemeris and spacecraft velocities can be
+    % combined directly (dTDB/dTT - 1 is ~1e-10, ~5e-6 m/s at Earth's 
+    % speed).
+    dTDBdTT = 1 / (1 + ttMinusTdbRate);
+    for idx = 1:numel(fields)
+        data.(fields{idx}).vel = data.(fields{idx}).vel * dTDBdTT;
+        data.(fields{idx}).acc = data.(fields{idx}).acc * dTDBdTT^2;
+    end
 
 
     %% LUNAR LIBRATIONS
