@@ -1,7 +1,10 @@
 function data = calcEphem(eph, jdTT, tSec, doLibration)
     
     % Computes position (km), velocity (km/s), and acceleration (km/s^2)
-    % using the ephemeris data and TDB Julian date.
+    % using the ephemeris data at a TT Julian date.  Positions are
+    % evaluated at the corresponding TDB time; velocities and
+    % accelerations are converted to per-TT-second rates, consistent
+    % with the TT-based propagators.
     % jdTT is the fixed epoch (TT); tSec is optional elapsed time in TT
     % seconds.  The time is converted to TDB with the ephemeris' own
     % TT - TDB series (DE440t item 15) before anything is evaluated, and
@@ -175,6 +178,10 @@ function data = calcEphem(eph, jdTT, tSec, doLibration)
                     0 -sin(a)  cos(a) ];
 
         data.MoonLibration.R_ICRF2PA = Rz(psi) * Rx(theta) * Rz(phi);
+
+        % Time conversion for libration rates and accelerations
+        data.MoonLibration.rates = data.MoonLibration.rates * dTDBdTT;
+        data.MoonLibration.accel = data.MoonLibration.accel * dTDBdTT^2;
 
     end
 

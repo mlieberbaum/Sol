@@ -40,7 +40,11 @@ tSec = 0 : 6*3600 : 365.25*86400;
 
 %% LOAD EPHEMERIS
 
-load(fullfile('Ephemeris', 'DE440.mat'), 'eph');
+load(fullfile('Ephemeris', 'DE440t.mat'), 'eph');
+
+if ephHdr.numCoeff(idxTime) == 0
+    error('calcEphem: ephemeris has no TT - TDB series (item 15); load DE440t.mat');
+end
 
 % Use the DE440 values (not the EGM2008 / GRAIL overrides), so that
 % muE + muM equals muEMB exactly and only the mass placement differs.
