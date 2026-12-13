@@ -43,6 +43,11 @@ function data = calcEphem(eph, jdTT, tSec, doLibration)
     [block, daysIntoBlock] = findEphBlock(ephData, jdTT, tDays);
 
     idxTime = 15;
+    
+    if ephHdr.numCoeff(idxTime) == 0
+        error('calcEphem: ephemeris has no TT - TDB series (item 15); load DE440t.mat');
+    end
+
     nSubInt = ephHdr.numSubInt(idxTime);
     subIntLen = ephHdr.daysPerBlock / nSubInt;
     subInt = floor(daysIntoBlock / subIntLen);
