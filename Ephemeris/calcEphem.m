@@ -17,7 +17,24 @@ function data = calcEphem(eph, jdTT, tSec, doLibration)
     if nargin < 4
         doLibration = false;
     end
-    tDays = tSec / 86400;
+    
+    if isscalar(jdTT)
+        jdDay = floor(jdTT);
+        jdFraction = jdTT - jdDay;
+    else
+        jdDay = jdTT(1);
+        jdFraction = jdTT(2);
+    end
+    
+    % Add elapsed TT seconds while keeping the fractional day small.
+    elapsedDays = floor(tSec / 86400);
+    elapsedSeconds = tSec - elapsedDays * 86400;
+    tDays = jdFraction + elapsedSeconds / 86400;
+    
+    dayCarry = floor(tDays);
+    jdTT = jdDay + elapsedDays + dayCarry;
+    tDays = tDays - dayCarry;
+
     ephHdr = eph.ephHdr;
     ephData = eph.ephData;
 
@@ -44,7 +61,10 @@ function data = calcEphem(eph, jdTT, tSec, doLibration)
 
     idxTime = 15;
     
-    if ephHdr.numCoeff(idxTime) == 0
+    if numel(ephHdr.numCoeff) < idxTime || ...
+       numel(ephHdr.numSubInt) < idxTime || ...
+       ephHdr.numCoeff(idxTime) <= 0 || ...
+       ephHdr.numSubInt(idxTime) <= 0
         error('calcEphem: ephemeris has no TT - TDB series (item 15); load DE440t.mat');
     end
 
@@ -67,7 +87,12 @@ function data = calcEphem(eph, jdTT, tSec, doLibration)
 
     % Elapsed time in TDB.  The offset is applied to the seconds, not to the
     % Julian date, which could not hold a 1.7 ms change at full precision.
-    tDays = (tSec - data.TTminusTDB) / 86400;
+    % Convert the split TT epoch to split TDB.
+    tDays = tDays - data.TTminusTDB / 86400;
+    
+    dayCarry = floor(tDays);
+    jdTT = jdTT + dayCarry;
+    tDays = tDays - dayCarry;
 
 
     %% BLOCK DETERMINATION

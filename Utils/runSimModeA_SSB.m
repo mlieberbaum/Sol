@@ -40,7 +40,7 @@ function simOut = runSimModeA_SSB(scn, eph, ephNames, downsampleFactor)
     %% INITIAL CONDITIONS
 
     % Planets
-    sol = calcEphem(eph, simOut.JDTT(1));
+    sol = calcEphem(eph, splitJulianDateTT(simOut.TT(:,1)));
 
     for idx = 1 : numel(ephNames)
         simOut.(ephNames{idx}).posSSB(:,1) = sol.(ephNames{idx}).pos.' * 1e3;
