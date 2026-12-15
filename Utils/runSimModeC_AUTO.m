@@ -60,7 +60,7 @@ function simOut = runSimModeC_AUTO(scn, eph, ephNames, downsampleFactor)
     %% INITIAL CONDITIONS
 
     % Planets
-    jd0 = simOut.JDTT(1);
+    jd0 = splitJulianDateTT(simOut.TT(:,1));
     sol = calcEphem(eph, jd0);
 
     for idx = 1 : numel(ephNames)

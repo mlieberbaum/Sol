@@ -1,8 +1,14 @@
-function data = calcEphem(eph, jdTDB, tSec, doLibration)
+function data = calcEphem(eph, jdTT, tSec, doLibration)
     
     % Computes position (km), velocity (km/s), and acceleration (km/s^2)
-    % using the ephemeris data and TDB Julian date.
-    % jdTDB is the fixed epoch; tSec is optional elapsed time in seconds.
+    % using the ephemeris data at a TT Julian date.  Positions are
+    % evaluated at the corresponding TDB time; velocities and
+    % accelerations are converted to per-TT-second rates, consistent
+    % with the TT-based propagators.
+    % jdTT is the initial TT epoch as [day, fractionalDay] or a scalar JD.
+    % tSec is optional elapsed TT seconds.  The time is converted to TDB
+    % using the ephemeris' TT - TDB series (DE440t item 15).
+    % The offset is returned in data.TTminusTDB (s).
     % doLibration is optional (default false); if true, the lunar libration
     % angles are also computed and returned in data.MoonLibration.
     if nargin < 3
@@ -11,7 +17,23 @@ function data = calcEphem(eph, jdTDB, tSec, doLibration)
     if nargin < 4
         doLibration = false;
     end
-    tDays = tSec / 86400;
+    
+    if isscalar(jdTT)
+        jdDay = floor(jdTT);
+        jdFraction = jdTT - jdDay;
+    else
+        jdDay = jdTT(1);
+        jdFraction = jdTT(2);
+    end
+    
+    % Add elapsed TT seconds while keeping the fractional day small.
+    elapsedDays = floor(tSec / 86400);
+    elapsedSeconds = tSec - elapsedDays * 86400;
+    ttFraction = jdFraction + elapsedSeconds / 86400;
+
+    dayCarry = floor(ttFraction);
+    jdTT = [jdDay + elapsedDays + dayCarry, ttFraction - dayCarry];
+
     ephHdr = eph.ephHdr;
     ephData = eph.ephData;
 
@@ -29,28 +51,54 @@ function data = calcEphem(eph, jdTDB, tSec, doLibration)
     end
     
     
-    %% BLOCK DETERMINATION
+    %% TT TO TDB CONVERSION
 
-    % Determine the file and block for this MJD
-    for idxFile = 1:numel(ephData)
-        found = false;
+    % DE440t item 15 is TT - TDB at the geocenter (s): one component, with
+    % TDB as its argument.  It is evaluated here at the TT time instead;
+    % the series changes by ~3e-10 s/s, so the resulting error is ~5e-13 s.
+    [block, daysIntoBlock] = findEphBlock(ephData, jdTT);
 
-        for idxBlk = 1:numel(ephData(idxFile).blocks)
-            dates = ephData(idxFile).blocks(idxBlk).blockDates;
-            daysIntoBlock = (jdTDB - dates(1)) + tDays;
-            if daysIntoBlock >= 0 && daysIntoBlock < dates(2) - dates(1)
-                found = true;
-                break;
-            end
-        end
-
-        if found == true
-            break;
-        end
+    idxTime = 15;
+    
+    if numel(ephHdr.numCoeff) < idxTime || ...
+       numel(ephHdr.numSubInt) < idxTime || ...
+       ephHdr.numCoeff(idxTime) <= 0 || ...
+       ephHdr.numSubInt(idxTime) <= 0
+        error('calcEphem: ephemeris has no TT - TDB series (item 15); load DE440t.mat');
     end
 
-    % For readability...
-    block = ephData(idxFile).blocks(idxBlk);
+    nSubInt = ephHdr.numSubInt(idxTime);
+    subIntLen = ephHdr.daysPerBlock / nSubInt;
+    subInt = floor(daysIntoBlock / subIntLen);
+
+    % One component, so the stride is numCoeff (not 3*numCoeff)
+    idxStart = subInt * ephHdr.numCoeff(idxTime) + ephHdr.startNum(idxTime);
+    coeff = block.blockData(idxStart : idxStart + ephHdr.numCoeff(idxTime) - 1).';
+
+    subIntTime = daysIntoBlock - subInt * subIntLen;
+    tdbNorm = subIntTime / subIntLen * 2.0 - 1.0;
+
+    [data.TTminusTDB, ttMinusTdbRate, ttMinusTdbCurvature] = ...
+        chebyPoly(tdbNorm, coeff, nSubInt, ephHdr.daysPerBlock);
+    
+    dTDBdTT = 1 - ttMinusTdbRate;
+    d2TDBdTT2 = -ttMinusTdbCurvature;
+
+    % Apply the TT - TDB offset to the fractional day and normalize.
+    tdbFraction = jdTT(2) - data.TTminusTDB / 86400;
+    dayCarry = floor(tdbFraction);
+    jdTDB = [jdTT(1) + dayCarry, tdbFraction - dayCarry];
+
+
+    %% BLOCK DETERMINATION
+
+    % Recompute the position within the block in TDB.  Only within ~1.7 ms
+    % of a block boundary can TDB fall in the neighbouring block, in which
+    % case the block is found again.
+    daysIntoBlock = (jdTDB(1) - block.blockDates(1)) + jdTDB(2);
+    if daysIntoBlock < 0 || daysIntoBlock >= block.blockDates(2) - block.blockDates(1)
+        [block, daysIntoBlock] = findEphBlock(ephData, jdTDB);
+    end
 
 
     %% EPHEMERIS COMPUTATION
@@ -90,6 +138,21 @@ function data = calcEphem(eph, jdTDB, tSec, doLibration)
     data.Earth.pos = data.EarthMoonBarycenter.pos - data.Moon.pos / (1 + ephHdr.EMRAT);
     data.Earth.vel = data.EarthMoonBarycenter.vel - data.Moon.vel / (1 + ephHdr.EMRAT);
     data.Earth.acc = data.EarthMoonBarycenter.acc - data.Moon.acc / (1 + ephHdr.EMRAT);
+
+
+    %% TIME-RATE CONVERSION
+
+    % The ephemeris gives rates per TDB second; the propagators step in TT
+    % seconds.  With TDB = TT - f(TT):
+    %   v_TT = v_TDB * dTDB/dTT                              (~1e-10 relative, ~5e-6 m/s at Earth)
+    %   a_TT = a_TDB * (dTDB/dTT)^2 + v_TDB * d2TDB/dTT2     (second term ~2e-12 m/s^2)
+    % The acceleration uses the unscaled velocity, so it is converted first.
+    for idx = 1:numel(fields)
+        body = fields{idx};
+        data.(body).acc = data.(body).acc * dTDBdTT^2 + ...
+                         data.(body).vel * d2TDBdTT2;
+        data.(body).vel = data.(body).vel * dTDBdTT;
+    end
 
 
     %% LUNAR LIBRATIONS
@@ -147,7 +210,30 @@ function data = calcEphem(eph, jdTDB, tSec, doLibration)
 
         data.MoonLibration.R_ICRF2PA = Rz(psi) * Rx(theta) * Rz(phi);
 
+        % Time conversion for libration rates and accelerations
+        data.MoonLibration.accel = data.MoonLibration.accel * dTDBdTT^2 + ...
+                                   data.MoonLibration.rates * d2TDBdTT2;
+        data.MoonLibration.rates = data.MoonLibration.rates * dTDBdTT;
+
     end
 
+end
+
+
+function [block, daysIntoBlock] = findEphBlock(ephData, jd)
+
+    % Find the block containing the split JD [day, fractionalDay].
+    for idxFile = 1:numel(ephData)
+        for idxBlk = 1:numel(ephData(idxFile).blocks)
+            dates = ephData(idxFile).blocks(idxBlk).blockDates;
+            daysIntoBlock = (jd(1) - dates(1)) + jd(2);
+            if daysIntoBlock >= 0 && daysIntoBlock < dates(2) - dates(1)
+                block = ephData(idxFile).blocks(idxBlk);
+                return
+            end
+        end
+    end
+
+    error('calcEphem: requested time is outside the ephemeris range');
 
 end

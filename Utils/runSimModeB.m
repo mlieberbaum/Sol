@@ -19,7 +19,7 @@ function simOut = runSimModeB(scn, eph, ephNames, centralBody, downsampleFactor)
     simOut.JDTT = juliandate(datetime(simOut.TT.')).';
 
     % Initial Julian date (used later)
-    jd0 = simOut.JDTT(1);
+    jd0 = splitJulianDateTT(simOut.TT(:,1));
 
     
     %% PREALLOCATE OUTPUT ARRAYS

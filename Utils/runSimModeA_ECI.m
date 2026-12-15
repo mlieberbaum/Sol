@@ -38,7 +38,7 @@ function simOut = runSimModeA_ECI(scn, eph, ephNames, downsampleFactor)
     %% INITIAL CONDITIONS
 
     % Planets
-    sol = calcEphem(eph, simOut.JDTT(1));
+    sol = calcEphem(eph, splitJulianDateTT(simOut.TT(:,1)));
 
     % calcEphem returns the moon relative to the Earth, so no subtraction
     % is required.
