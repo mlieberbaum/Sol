@@ -5,10 +5,10 @@ function data = calcEphem(eph, jdTT, tSec, doLibration)
     % evaluated at the corresponding TDB time; velocities and
     % accelerations are converted to per-TT-second rates, consistent
     % with the TT-based propagators.
-    % jdTT is the fixed epoch (TT); tSec is optional elapsed time in TT
-    % seconds.  The time is converted to TDB with the ephemeris' own
-    % TT - TDB series (DE440t item 15) before anything is evaluated, and
-    % the offset is returned in data.TTminusTDB (s).
+    % jdTT is the initial TT epoch as [day, fractionalDay] or a scalar JD.
+    % tSec is optional elapsed TT seconds.  The time is converted to TDB
+    % using the ephemeris' TT - TDB series (DE440t item 15).
+    % The offset is returned in data.TTminusTDB (s).
     % doLibration is optional (default false); if true, the lunar libration
     % angles are also computed and returned in data.MoonLibration.
     if nargin < 3
@@ -29,11 +29,10 @@ function data = calcEphem(eph, jdTT, tSec, doLibration)
     % Add elapsed TT seconds while keeping the fractional day small.
     elapsedDays = floor(tSec / 86400);
     elapsedSeconds = tSec - elapsedDays * 86400;
-    tDays = jdFraction + elapsedSeconds / 86400;
-    
-    dayCarry = floor(tDays);
-    jdTT = jdDay + elapsedDays + dayCarry;
-    tDays = tDays - dayCarry;
+    ttFraction = jdFraction + elapsedSeconds / 86400;
+
+    dayCarry = floor(ttFraction);
+    jdTT = [jdDay + elapsedDays + dayCarry, ttFraction - dayCarry];
 
     ephHdr = eph.ephHdr;
     ephData = eph.ephData;
@@ -57,7 +56,7 @@ function data = calcEphem(eph, jdTT, tSec, doLibration)
     % DE440t item 15 is TT - TDB at the geocenter (s): one component, with
     % TDB as its argument.  It is evaluated here at the TT time instead;
     % the series changes by ~3e-10 s/s, so the resulting error is ~5e-13 s.
-    [block, daysIntoBlock] = findEphBlock(ephData, jdTT, tDays);
+    [block, daysIntoBlock] = findEphBlock(ephData, jdTT);
 
     idxTime = 15;
     
@@ -85,14 +84,10 @@ function data = calcEphem(eph, jdTT, tSec, doLibration)
     dTDBdTT = 1 - ttMinusTdbRate;
     d2TDBdTT2 = -ttMinusTdbCurvature;
 
-    % Elapsed time in TDB.  The offset is applied to the seconds, not to the
-    % Julian date, which could not hold a 1.7 ms change at full precision.
-    % Convert the split TT epoch to split TDB.
-    tDays = tDays - data.TTminusTDB / 86400;
-    
-    dayCarry = floor(tDays);
-    jdTT = jdTT + dayCarry;
-    tDays = tDays - dayCarry;
+    % Apply the TT - TDB offset to the fractional day and normalize.
+    tdbFraction = jdTT(2) - data.TTminusTDB / 86400;
+    dayCarry = floor(tdbFraction);
+    jdTDB = [jdTT(1) + dayCarry, tdbFraction - dayCarry];
 
 
     %% BLOCK DETERMINATION
@@ -100,9 +95,9 @@ function data = calcEphem(eph, jdTT, tSec, doLibration)
     % Recompute the position within the block in TDB.  Only within ~1.7 ms
     % of a block boundary can TDB fall in the neighbouring block, in which
     % case the block is found again.
-    daysIntoBlock = (jdTT - block.blockDates(1)) + tDays;
+    daysIntoBlock = (jdTDB(1) - block.blockDates(1)) + jdTDB(2);
     if daysIntoBlock < 0 || daysIntoBlock >= block.blockDates(2) - block.blockDates(1)
-        [block, daysIntoBlock] = findEphBlock(ephData, jdTT, tDays);
+        [block, daysIntoBlock] = findEphBlock(ephData, jdTDB);
     end
 
 
@@ -225,13 +220,13 @@ function data = calcEphem(eph, jdTT, tSec, doLibration)
 end
 
 
-function [block, daysIntoBlock] = findEphBlock(ephData, jd, tDays)
+function [block, daysIntoBlock] = findEphBlock(ephData, jd)
 
-    % Finds the ephemeris block containing jd + tDays and the time into it (days)
+    % Find the block containing the split JD [day, fractionalDay].
     for idxFile = 1:numel(ephData)
         for idxBlk = 1:numel(ephData(idxFile).blocks)
             dates = ephData(idxFile).blocks(idxBlk).blockDates;
-            daysIntoBlock = (jd - dates(1)) + tDays;
+            daysIntoBlock = (jd(1) - dates(1)) + jd(2);
             if daysIntoBlock >= 0 && daysIntoBlock < dates(2) - dates(1)
                 block = ephData(idxFile).blocks(idxBlk);
                 return
